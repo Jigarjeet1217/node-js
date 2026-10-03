@@ -3,7 +3,7 @@ const fs_p = require('fs/promises')
 const path = require('path')
 
 try {
-	let filename = path.join(process.cwd(), 'docs', 'rando2m.txt');
+	let filename = path.join(process.cwd(), 'docs', 'random.txt');
 
 	// async variant
 
@@ -20,8 +20,8 @@ try {
 	})
 
 	// sync variant
-	let fd = fs.readFileSync(filename, 'utf-8')
-	console.log(fd);
+	let fd = fs.readFileSync(filename, 'utf-8');
+	// console.log(fd);
 
 	// promises version
 
@@ -30,6 +30,8 @@ try {
 		console.log(data);
 
 	})()
+
+
 
 
 } catch (error) {
