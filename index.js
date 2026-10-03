@@ -33,6 +33,8 @@ try {
 		return await fs.readdir(scanPath, { withFileTypes: true })
 	}
 
+
+	let filesToLoad = ['directories.js'];
 	(async () => {
 		try {
 			let modules = await loadModules();

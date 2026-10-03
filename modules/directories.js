@@ -29,7 +29,7 @@ async function createDirectories() {
 		let created = await fs_p.mkdir(dir, {
 			recursive: true
 		})
-		console.log('dir', dir);
+		// console.log('dir', dir);
 	}
 }
 
@@ -55,9 +55,9 @@ async function sleep(ms) {
 				file.name
 			);
 
-			console.log('Copying:');
-			console.log('  From:', srcPath);
-			console.log('  To:', targetPath);
+			// console.log('Copying:');
+			// console.log('  From:', srcPath);
+			// console.log('  To:', targetPath);
 
 			let targetExists = await fs.existsSync(targetPath);
 			if (targetExists) {
