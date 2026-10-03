@@ -8,12 +8,12 @@
 		{
 			"type": "node",
 			"request": "launch",
-			"runtimeExecutable": "node",
+			"runtimeExecutable": "nodemon",
 			"name": "Launch Program",
 			"skipFiles": [
 				"<node_internals>/**"
 			],
-			"program": "${workspaceFolder}\\path.js"
+			"program": "${workspaceFolder}\\index.js"
 		}
 	]
 }
