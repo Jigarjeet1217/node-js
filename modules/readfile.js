@@ -24,14 +24,41 @@ try {
 	// console.log(fd);
 
 	// promises version
-
 	(async () => {
-		let data = await fs_p.readFile(filename, 'utf-8');
-		console.log(data);
+		try {
+			let data = await fs_p.readFile(filename, 'utf-8');
+			// console.log(data);
 
+			// reading binary files
+			let binaryFile = await fs_p.readFile(
+				path.join(
+					process.cwd(),
+					'docs',
+					'one.pdf'
+				)
+			)
+			console.log(binaryFile)
+
+
+			// playing with buffer type
+			let textString = 'Hello, I am Jigar';
+			let buffer = Buffer.from(textString);
+			console.log(buffer);
+			console.log(buffer.toString('ascii'));
+			console.log(buffer.subarray(0, 5).toString())
+			console.log(Buffer.byteLength('😂', 'utf-8'))
+
+			// allocate the buffer memory
+			let size100 = Buffer.alloc(100);
+			console.log(size100);
+
+			let s100 = Buffer.allocUnsafe(100);
+			console.log(s100);
+
+		} catch (e) {
+			console.log(e);
+		}
 	})()
-
-
 
 
 } catch (error) {

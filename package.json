@@ -20,5 +20,8 @@
 	"homepage": "https://github.com/Jigarjeet1217/node-js#readme",
 	"devDependencies": {
 		"nodemon": "^3.1.14"
+	},
+	"dependencies": {
+		"express": "^5.2.1"
 	}
 }
