@@ -5,7 +5,7 @@ try {
 	// cleanup docs dir
 	async function cleanDirectories() {
 
-		let files = await fs.readdir(path.join(process.cwd(), 'docs'), {
+		let files = await fs.readdir(path.join(process.cwd(), 'docs', 'files'), {
 			withFileTypes: true
 		});
 		files = files.filter(v => v.isDirectory());
@@ -55,16 +55,20 @@ try {
 
 
 	(async () => {
-		// await cleanDirectories()
+		try {
+			// await cleanDirectories()
 
-		// get stats of particular directory
-		let dirToScan = [
-			path.join(process.cwd(), 'docs')
-		]
+			// get stats of particular directory
+			let dirToScan = [
+				path.join(process.cwd(), 'docs')
+			]
 
-		// for (let dir of dirToScan) {
-		// await getDirectoryStats(dir);
-		// }
+			// for (let dir of dirToScan) {
+			// await getDirectoryStats(dir);
+			// }
+		} catch (error) {
+			console.log(error);
+		}
 	})()
 
 
@@ -74,7 +78,7 @@ try {
 	}
 
 
-	let filesToLoad = ['server.js', 'streams.js'];
+	let filesToLoad = ['server.js'];
 	(async () => {
 		try {
 			let modules = await loadModules();
