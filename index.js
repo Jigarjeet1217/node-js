@@ -23,9 +23,49 @@ try {
 		}
 	}
 
-	// (async () => {
-	// 	await cleanDirectories()
-	// })()
+	async function getDirectoryStats(dir) {
+
+		let scannedDirectory = await fs.readdir(dir, {
+			withFileTypes: true, recursive: true
+		})
+
+		for (let file of scannedDirectory) {
+			let stats =
+				await fs.stat(path.join(
+					file.parentPath,
+					file.name
+				));
+
+			// permissions 
+			let mode = stats.mode.toString(8);
+			// returns something like 100644, 100666
+			// 
+
+			if (file.isFile()) {
+				console.log('FILE', file.name, stats)
+
+			}
+			if (file.isDirectory()) {
+				console.log('DIR', file.name, stats)
+			}
+
+			console.log('PERMISSIONS', mode);
+		}
+	}
+
+
+	(async () => {
+		// await cleanDirectories()
+
+		// get stats of particular directory
+		let dirToScan = [
+			path.join(process.cwd(), 'docs')
+		]
+
+		for (let dir of dirToScan) {
+			await getDirectoryStats(dir);
+		}
+	})()
 
 
 	// loadmodules
@@ -41,7 +81,7 @@ try {
 
 			for (let mod of modules) {
 				if (mod.isDirectory()) await loadModules(path.join(mod.parentPath, mod.name));
-				if (mod.isFile()) require(path.join(
+				if (mod.isFile() && filesToLoad.includes(mod.name)) require(path.join(
 					mod.parentPath,
 					mod.name
 				))
