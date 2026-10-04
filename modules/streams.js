@@ -9,20 +9,46 @@ try {
 		'files',
 		'largefile.txt'
 	);
+	const targetPath = path.join(
+		process.cwd(),
+		'docs',
+		'files',
+		'writeHugeText.txt'
+	);
 
-	let streams = fs.createReadStream(srcPath, {
+
+	let stream = fs.createReadStream(srcPath, {
 		highWaterMark: 2 * 1024, // 2KB
 		encoding: 'utf-8'
 	});
 
-	streams.on('data', (chunk) => {
-		console.log('chunk', chunk)
+	let exists = fs.existsSync(targetPath);
+	if (!exists) fs.writeFile(targetPath, "", { flag: 'a' }, (err) => {
+		console.log(err);
 	})
-	streams.on('end', () => {
+
+	let writeStream = fs.createWriteStream(targetPath);
+
+	stream.on('data', (chunk) => {
+		// console.log('chunk', chunk)
+		let canProcess = writeStream.write(chunk);
+		console.log(canProcess);
+
+		if (!canProcess) {
+			stream.pause();
+		}
+
+	})
+	stream.on('end', () => {
 		console.log('No more data to process!!!')
 	})
-	streams.on('error', (err) => {
+	stream.on('error', (err) => {
 		console.log('error while streaming!!!', err)
+	})
+
+	writeStream.on('drain', (data) => {
+		console.log('processed whole data', data);
+		stream.resume()
 	})
 
 } catch (error) {
