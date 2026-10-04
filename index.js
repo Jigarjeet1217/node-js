@@ -53,7 +53,6 @@ try {
 		}
 	}
 
-
 	(async () => {
 		try {
 			// await cleanDirectories()
@@ -76,7 +75,6 @@ try {
 	async function loadModules(scanPath = path.join(process.cwd(), 'modules')) {
 		return await fs.readdir(scanPath, { withFileTypes: true })
 	}
-
 
 	let filesToLoad = ['server.js',];
 	(async () => {
