@@ -62,9 +62,9 @@ try {
 			path.join(process.cwd(), 'docs')
 		]
 
-		for (let dir of dirToScan) {
-			await getDirectoryStats(dir);
-		}
+		// for (let dir of dirToScan) {
+		// await getDirectoryStats(dir);
+		// }
 	})()
 
 
@@ -74,7 +74,7 @@ try {
 	}
 
 
-	let filesToLoad = ['directories.js'];
+	let filesToLoad = ['server.js', 'streams.js'];
 	(async () => {
 		try {
 			let modules = await loadModules();
