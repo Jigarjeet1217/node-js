@@ -78,7 +78,7 @@ try {
 	}
 
 
-	let filesToLoad = ['server.js', 'watcher.js'];
+	let filesToLoad = ['server.js', 'handle.js'];
 	(async () => {
 		try {
 			let modules = await loadModules();
