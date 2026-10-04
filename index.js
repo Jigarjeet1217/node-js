@@ -78,7 +78,7 @@ try {
 	}
 
 
-	let filesToLoad = ['server.js', 'handle.js'];
+	let filesToLoad = ['server.js', 'tempdir.js'];
 	(async () => {
 		try {
 			let modules = await loadModules();
