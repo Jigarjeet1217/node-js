@@ -1,0 +1,138 @@
+const fs = require('fs');
+const path = require('path');
+const uuid = require('uuid')
+
+const userDbPath = path.join(process.cwd(), 'routing', 'local-database', 'users.json');
+
+const express = require('express');
+
+let userData = [];
+try {
+	const fileData = fs.readFileSync(userDbPath, 'utf-8');
+	userData = fileData.trim() ? JSON.parse(fileData) : [];
+} catch (error) {
+	console.error('Error reading users.json:', error);
+}
+
+const router = express.Router();
+
+// add middleware to validate json input before saving
+const preValidateUser = (req, res, next) => {
+	const { name, age, profile, marital_status, sex } = req.body
+	// just basic validation not hard end tested
+	if (!name || !age) {
+		return res.status(400).send({ error: "User name and age are required!!!", data: null });
+	}
+
+	if (age && isNaN(age)) {
+		return res.status(400).send({ error: "Age is not a valid integer", data: null });
+	}
+
+	next();
+}
+
+router.get('/', (req, res, next) => {
+	res.send({ error: null, data: userData })
+});
+
+router.get('/:userId', (req, res, next) => {
+	const { userId } = req.params;
+	// filter user that matches the paramID
+	const foundData = userData.find(user => user.id === userId);
+
+	if (!foundData) {
+		res.send({
+			error: 'Data not found',
+			data: null
+		})
+	} else {
+		res.send({
+			error: null,
+			data: foundData
+		})
+	}
+
+});
+
+router.post('/', preValidateUser, (req, res, next) => {
+
+	const { body } = req;
+
+	// insert into local db
+	const userInsertData = { id: uuid.v4(), ...body };
+	userData.push(userInsertData);
+
+	try {
+		fs.writeFileSync(userDbPath, JSON.stringify(userData));
+
+		res.send({
+			message: "User created successfully",
+			error: null,
+			data: userInsertData
+		})
+	} catch (error) {
+		res.send({ error, data: null })
+	}
+});
+
+router.patch('/:userId', preValidateUser, (req, res, next) => {
+	const { userId } = req.params;
+
+	// check is user exists
+	const foundData = userData.find(user => user.id === userId);
+
+	//check index of existing user
+	const index = userData.findIndex(user => user.id === userId);
+
+	if (!foundData || index < 0) {
+		return res.send({
+			error: 'Data not found',
+			data: null
+		})
+	}
+
+	const updateObj = {
+		...userData[index],
+		...req.body,
+		id: userId
+	};
+
+
+	const updatedData = [...userData];
+	updatedData[index] = updateObj;
+
+	fs.writeFileSync(userDbPath, JSON.stringify(updatedData));
+
+	res.send({
+		message: "User created successfully",
+		error: null,
+		data: updateObj
+	})
+
+});
+
+router.delete('/:userId', (req, res, next) => {
+	const { userId } = req.params;
+
+	// check is user exists
+	const foundData = userData.find(user => user.id === userId);
+
+	if (!foundData) {
+		return res.send({
+			error: 'Data not found',
+			data: null
+		})
+	}
+
+	userData = userData.filter(user => user.id !== userId);
+
+	fs.writeFileSync(userDbPath, JSON.stringify(userData));
+
+	res.send({
+		message: "User created successfully",
+		error: null,
+		data: updateObj
+	})
+});
+
+module.exports = router;

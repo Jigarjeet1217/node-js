@@ -23,6 +23,16 @@
 				"<node_internals>/**"
 			],
 			"program": "${workspaceFolder}\\modules/events.js"
+		},
+		{
+			"type": "node",
+			"request": "launch",
+			"runtimeExecutable": "nodemon",
+			"name": "Routes",
+			"skipFiles": [
+				"<node_internals>/**"
+			],
+			"program": "${workspaceFolder}\\routing/express-app.js"
 		}
 	]
 }
