@@ -31,6 +31,17 @@ const preValidateUser = (req, res, next) => {
 	next();
 }
 
+// middleware for auth 
+const isAuthenticated = (req, res, next) => {
+	if (!req.session?.user) {
+		return res.status(401).send({
+			error: "Please login first",
+			data: null
+		})
+	}
+	next()
+}
+
 router.get('/', (req, res, next) => {
 	res.send({ error: null, data: userData })
 });
@@ -111,7 +122,7 @@ router.patch('/:userId', preValidateUser, (req, res, next) => {
 
 });
 
-router.delete('/:userId', (req, res, next) => {
+router.delete('/:userId', isAuthenticated, (req, res, next) => {
 	const { userId } = req.params;
 
 	// check is user exists
@@ -129,9 +140,8 @@ router.delete('/:userId', (req, res, next) => {
 	fs.writeFileSync(userDbPath, JSON.stringify(userData));
 
 	res.send({
-		message: "User created successfully",
+		message: "User deleted successfully!!!",
 		error: null,
-		data: updateObj
 	})
 });
 
