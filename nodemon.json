@@ -1,0 +1,5 @@
+{
+	"ignore": [
+		"routing/local-database/*.json"
+	]
+}
