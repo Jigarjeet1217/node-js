@@ -17,7 +17,7 @@ const app = express();
 // import routes
 const userRouter = require('./routers/user.router')
 const productRouter = require('./routers/product.router');
-const { loginLimiter } = require('./rate-limiting/ratelimiter');
+const { loginLimiter, refreshLimiter } = require('./rate-limiting/ratelimiter');
 
 
 const userDbPath = path.join(cwd, 'routing', 'local-database', 'users.json');
@@ -137,7 +137,7 @@ app.post('/login', loginLimiter, (req, res, next) => {
 });
 
 
-app.post('/refresh', (req, res) => {
+app.post('/refresh', refreshLimiter, (req, res) => {
 	const { refreshtoken } = req.body;
 
 	if (!refreshtoken) {

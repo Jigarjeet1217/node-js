@@ -9,6 +9,7 @@ const jwt = require('jsonwebtoken')
 const userDbPath = path.join(process.cwd(), 'routing', 'local-database', 'users.json');
 
 const express = require('express');
+const { generalApiLimiter } = require('../rate-limiting/ratelimiter');
 
 let userData = [];
 try {
@@ -48,7 +49,6 @@ const isAuthenticated = (req, res, next) => {
 
 const authenticateToken = (req, res, next) => {
 
-	console.log(req.headers.authorization)
 	let bearerToken = req.headers.authorization;
 
 	if (!bearerToken) {
@@ -95,8 +95,8 @@ const authenticateToken = (req, res, next) => {
 	})
 }
 
+router.use(generalApiLimiter)
 router.get('/', (req, res, next) => {
-	console.log(req.headers)
 	res.send({ error: null, data: userData })
 });
 
