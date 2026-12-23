@@ -1,6 +1,10 @@
 const fs = require('fs');
 const path = require('path');
 const uuid = require('uuid')
+const jwt = require('jsonwebtoken')
+// const dotenv = require('dotenv')
+
+// dotenv.config({ path: path.join(process.cwd(), 'env', 'dev.env'), override: true })
 
 const userDbPath = path.join(process.cwd(), 'routing', 'local-database', 'users.json');
 
@@ -42,11 +46,61 @@ const isAuthenticated = (req, res, next) => {
 	next()
 }
 
-router.get('/', (req, res, next) => {
+const authenticateToken = (req, res, next) => {
+
+	console.log(req.headers.authorization)
+	let bearerToken = req.headers.authorization;
+
+	if (!bearerToken) {
+		return res.status(401).send({
+			error: 'Authorization token is required',
+			data: null
+		})
+	};
+
+	const authToken = bearerToken.split(' ')[1];
+
+	if (!authToken) {
+		return res.status(401).send({
+			error: 'Invalid Authorization token',
+			data: null
+		})
+	}
+
+	jwt.verify(authToken, process.env.jwt_secret, (err, decoded) => {
+		if (err) {
+			return res.status(401).send({
+				error: "Invalid or expired token",
+				data: null
+			})
+		}
+
+		const { id, username } = decoded;
+
+		// check if user exists 
+		const doesUserExist = userData.find(user => user.id === id && user.name === username);
+
+		if (!doesUserExist) {
+			return res.status(401).send({
+				error: 'User doesnot exists',
+				data: null
+			})
+		}
+
+		req.user = {
+			id: doesUserExist.id,
+			name: doesUserExist.name
+		}
+		next();
+	})
+}
+
+router.get('/', authenticateToken, (req, res, next) => {
+	console.log(req.headers)
 	res.send({ error: null, data: userData })
 });
 
-router.get('/:userId', (req, res, next) => {
+router.get('/:userId', authenticateToken, (req, res, next) => {
 	const { userId } = req.params;
 	// filter user that matches the paramID
 	const foundData = userData.find(user => user.id === userId);
@@ -86,6 +140,8 @@ router.post('/', preValidateUser, (req, res, next) => {
 	}
 });
 
+router.use(authenticateToken);
+
 router.patch('/:userId', preValidateUser, (req, res, next) => {
 	const { userId } = req.params;
 
@@ -122,7 +178,7 @@ router.patch('/:userId', preValidateUser, (req, res, next) => {
 
 });
 
-router.delete('/:userId', isAuthenticated, (req, res, next) => {
+router.delete('/:userId', authenticateToken, (req, res, next) => {
 	const { userId } = req.params;
 
 	// check is user exists
