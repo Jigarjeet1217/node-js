@@ -1,20 +1,23 @@
+
 // lets create standard routing in nodejs that handles multiple standalone applications
 const cwd = process.cwd();
+const dotenv = require('dotenv')
+const path = require('path');
+dotenv.config({ path: path.join(cwd, 'env', 'dev.env'), override: true })
 
 const express = require('express');
-const path = require('path');
+
 const fs = require('fs');
 const session = require('express-session');
 const jwt = require('jsonwebtoken')
-const dotenv = require('dotenv')
 
 const app = express();
 
-dotenv.config({ path: path.join(cwd, 'env', 'dev.env'), override: true })
 
 // import routes
 const userRouter = require('./routers/user.router')
 const productRouter = require('./routers/product.router');
+const { loginLimiter } = require('./rate-limiting/ratelimiter');
 
 
 const userDbPath = path.join(cwd, 'routing', 'local-database', 'users.json');
@@ -75,7 +78,7 @@ function createTokens({ id, name }) {
 	return { accessToken, refreshToken };
 }
 
-app.post('/login', (req, res, next) => {
+app.post('/login', loginLimiter, (req, res, next) => {
 
 	const { username, password } = req.body;
 
