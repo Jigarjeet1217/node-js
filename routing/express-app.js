@@ -18,9 +18,18 @@ const productRouter = require('./routers/product.router');
 
 
 const userDbPath = path.join(cwd, 'routing', 'local-database', 'users.json');
+const refreshTokenPath = path.join(cwd, 'routing', 'local-database', 'refreshToken.json');
+let userData, refreshTokenData;
 try {
 	const fileData = fs.readFileSync(userDbPath, 'utf-8');
 	userData = fileData.trim() ? JSON.parse(fileData) : [];
+} catch (error) {
+	console.error('Error reading users.json:', error);
+}
+
+try {
+	const fileData = fs.readFileSync(refreshTokenPath, 'utf-8');
+	refreshTokenData = fileData.trim() ? JSON.parse(fileData) : [];
 } catch (error) {
 	console.error('Error reading users.json:', error);
 }
@@ -42,6 +51,29 @@ app.use(express.json())
 // }))
 
 // creating login / logout routes
+
+
+// Understanding the concept of access and refresh tokens
+// User login with username and password.
+// Generate access and refresh tokens after successful login.
+// Protect API routes using access token verification.
+// Refresh expired access tokens without logging in again.
+// Refresh token rotation(old refresh tokens become invalid).
+// Logout by revoking the refresh token.
+// Store active refresh token hashes in a JSON file.
+
+
+function createTokens({ id, name }) {
+	const payload = {
+		id,
+		username: name
+	}
+
+	const accessToken = jwt.sign(payload, process.env.ACCESS_TOKEN_SECRET, { expiresIn: process.env.ACCESS_TOKEN_EXPIRY });
+	const refreshToken = jwt.sign(payload, process.env.REFRESH_TOKEN_SECRET, { expiresIn: process.env.REFRESH_TOKEN_EXPIRY });
+
+	return { accessToken, refreshToken };
+}
 
 app.post('/login', (req, res, next) => {
 
@@ -81,41 +113,132 @@ app.post('/login', (req, res, next) => {
 	// });
 
 	// Authentication using tokens
-	const jwtPayload = { id, username: name };
-	const jwtSecret = process.env.jwt_secret;
-	const expiresIn = process.env.jwt_expires_in;
-	const token = jwt.sign(jwtPayload, jwtSecret, { expiresIn });
+	// const jwtPayload = { id, username: name };
+	// const jwtSecret = process.env.ACCESS_TOKEN_SECRET;
+	// const expiresIn = process.env.ACCESS_TOKEN_EXPIRY;
+	// const token = jwt.sign(jwtPayload, jwtSecret, { expiresIn });
+
+	const { accessToken, refreshToken } = createTokens({ id, name });
+
+	refreshTokenData.push({ id, token: refreshToken });
+	fs.writeFileSync(refreshTokenPath, JSON.stringify(refreshTokenData));
 
 	res.status(200).send({
 		error: null,
-		message: "Token created successfully",
-		data: token
+		message: "Login successfull!!",
+		accessToken,
+		refreshToken
 	});
 
 
 });
 
-app.post('/logout', (req, res, next) => {
-	if (!req.session.user) {
+
+app.post('/refresh', (req, res) => {
+	const { refreshtoken } = req.body;
+
+	if (!refreshtoken) {
 		return res.status(401).send({
-			error: 'You are not logged in!!!',
+			error: 'Refresh token missing',
 			data: null
-		})
+		});
 	}
 
-	req.session.destroy((err) => {
+	jwt.verify(refreshtoken, process.env.REFRESH_TOKEN_SECRET, (err, decoded) => {
+
 		if (err) {
-			return res.status(500).send({
-				error: 'Logout failed'
+			return res.status(401).send({
+				error: 'Invalid or expired refresh token',
+				data: null
 			});
 		}
 
-		res.clearCookie('connect.sid');
-		res.status(200).send({
-			error: null,
-			message: 'Logged out successfully'
+		// Get all saved refresh tokens
+		const td = fs.readFileSync(refreshTokenPath, 'utf-8');
+		const allRefreshTokens = JSON.parse(td || '[]');
+
+		// Find the refresh token
+		const tokenIndex = allRefreshTokens.findIndex(
+			t => t.id === decoded.id && t.token === refreshtoken
+		);
+
+		if (tokenIndex === -1) {
+			return res.status(403).send({
+				error: 'Refresh token revoked or already used',
+				data: null
+			});
+		}
+
+		// Check whether user exists
+		const user = userData.find(user => user.id === decoded.id);
+
+		if (!user) {
+			allRefreshTokens.splice(tokenIndex, 1);
+
+			fs.writeFileSync(refreshTokenPath, JSON.stringify(allRefreshTokens, null, 2));
+
+			return res.status(403).send({
+				error: 'User no longer exists',
+				data: null
+			});
+		}
+
+		// Generate new token pair
+		const newTokens = createTokens(user);
+
+		// Remove old refresh token
+		allRefreshTokens.splice(tokenIndex, 1);
+
+		// Store new refresh token
+		allRefreshTokens.push({ id: user.id, token: newTokens.refreshToken });
+
+		fs.writeFileSync(refreshTokenPath, JSON.stringify(allRefreshTokens, null, 2));
+
+		return res.status(200).json({
+			message: 'Tokens refreshed successfully',
+			accessToken: newTokens.accessToken,
+			refreshToken: newTokens.refreshToken
 		});
 	});
+});
+
+
+app.post('/logout', (req, res, next) => {
+	// if (!req.session.user) {
+	// 	return res.status(401).send({
+	// 		error: 'You are not logged in!!!',
+	// 		data: null
+	// 	})
+	// }
+
+	// req.session.destroy((err) => {
+	// 	if (err) {
+	// 		return res.status(500).send({
+	// 			error: 'Logout failed'
+	// 		});
+	// 	}
+
+	// 	res.clearCookie('connect.sid');
+	// 	res.status(200).send({
+	// 		error: null,
+	// 		message: 'Logged out successfully'
+	// 	});
+	// });
+
+	const { refreshtoken } = req.body;
+	if (!refreshtoken) {
+		return res.status(400).json({
+			message: 'Refresh token missing'
+		});
+	}
+
+	// Get all saved refresh tokens
+	const td = fs.readFileSync(refreshTokenPath, 'utf-8');
+	const allRefreshTokens = JSON.parse(td || '[]');
+	const updatedTokens = allRefreshTokens.filter(t => t.token !== refreshtoken);
+	fs.writeFileSync(refreshTokenPath, JSON.stringify(updatedTokens, null, 2));
+
+	res.json({ message: 'Logged out successfully' });
 })
 
 

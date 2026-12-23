@@ -67,7 +67,7 @@ const authenticateToken = (req, res, next) => {
 		})
 	}
 
-	jwt.verify(authToken, process.env.jwt_secret, (err, decoded) => {
+	jwt.verify(authToken, process.env.ACCESS_TOKEN_SECRET, (err, decoded) => {
 		if (err) {
 			return res.status(401).send({
 				error: "Invalid or expired token",
@@ -95,12 +95,12 @@ const authenticateToken = (req, res, next) => {
 	})
 }
 
-router.get('/', authenticateToken, (req, res, next) => {
+router.get('/', (req, res, next) => {
 	console.log(req.headers)
 	res.send({ error: null, data: userData })
 });
 
-router.get('/:userId', authenticateToken, (req, res, next) => {
+router.get('/:userId', (req, res, next) => {
 	const { userId } = req.params;
 	// filter user that matches the paramID
 	const foundData = userData.find(user => user.id === userId);
@@ -139,8 +139,6 @@ router.post('/', preValidateUser, (req, res, next) => {
 		res.send({ error, data: null })
 	}
 });
-
-router.use(authenticateToken);
 
 router.patch('/:userId', preValidateUser, (req, res, next) => {
 	const { userId } = req.params;
